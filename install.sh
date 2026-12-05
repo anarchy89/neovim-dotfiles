@@ -179,7 +179,17 @@ main() {
   info "Done. Next:"
   echo "  1. Set your terminal font to 'FiraCode Nerd Font'"
   echo "  2. Run nvim, wait for plugins and :Mason to finish, restart, then :checkhealth"
-  echo "  3. Commit nvim/lazy-lock.json"
+  local repo_display="${REPO_DIR/#$HOME/~}"
+  cat <<EOF
+  3. If you updated plugins (:Lazy update), save the new versions for your other machines:
+       cd $repo_display
+       git status                       # is nvim/lazy-lock.json listed?
+       git diff nvim/lazy-lock.json     # check the version changes
+       git add nvim/lazy-lock.json
+       git commit -m "Update plugins"
+       git push                         # first time on this machine: gh auth login
+     Otherwise there is nothing to commit. On your other machines: git pull, then :Lazy restore in nvim.
+EOF
 }
 
 main "$@"

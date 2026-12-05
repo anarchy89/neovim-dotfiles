@@ -55,7 +55,7 @@ The scripts:
 
 Afterwards, set your terminal's font to **FiraCode Nerd Font** (or **FiraCode Nerd Font Mono** if icons look clipped). On macOS, Ghostty, WezTerm or iTerm2 work better than Terminal.app.
 
-On first launch, wait for plugins and language servers to install (`:Mason` shows progress), restart once, then run `:checkhealth`. Then commit the new `nvim/lazy-lock.json`.
+On first launch, wait for plugins and language servers to install (`:Mason` shows progress), restart once, then run `:checkhealth`. `nvim/lazy-lock.json` pins every plugin version, so on a new machine it normally stays unchanged. It only changes after `:Lazy update` or `:Lazy sync`; then commit and push it (see Updating) so your other machines get the same versions.
 
 ## Languages
 
@@ -96,9 +96,17 @@ Leader is `Space`.
 ## Updating
 
 ```
-:Lazy sync          # on one machine, then commit + push nvim/lazy-lock.json
-git pull            # on the others
-:Lazy restore
+# On the machine where you update:
+:Lazy sync                         # in nvim
+git status                         # is nvim/lazy-lock.json listed?
+git diff nvim/lazy-lock.json       # check the version changes
+git add nvim/lazy-lock.json
+git commit -m "Update plugins"
+git push                           # first time on this machine: gh auth login
+
+# On your other machines:
+git pull
+:Lazy restore                      # in nvim
 ```
 
 ## Troubleshooting

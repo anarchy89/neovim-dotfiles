@@ -97,4 +97,13 @@ Write-Host ""
 Info "Done. Next:"
 Write-Host "  1. Windows Terminal: Settings > Profiles > Defaults > Appearance > Font face > FiraCode Nerd Font"
 Write-Host "  2. Open a NEW terminal, run nvim, wait for plugins and :Mason, restart, then :checkhealth"
-Write-Host "  3. Commit nvim\lazy-lock.json"
+Write-Host @"
+  3. If you updated plugins (:Lazy update), save the new versions for your other machines:
+       cd $RepoDir
+       git status                       # is nvim/lazy-lock.json listed?
+       git diff nvim/lazy-lock.json     # check the version changes
+       git add nvim/lazy-lock.json
+       git commit -m "Update plugins"
+       git push                         # first time on this machine: gh auth login
+     Otherwise there is nothing to commit. On your other machines: git pull, then :Lazy restore in nvim.
+"@
