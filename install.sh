@@ -58,9 +58,36 @@ install_macos() {
   fi
 }
 
+fedora_npm_package() {
+  # The npm package matching the installed node: nodejs -> npm, nodejs22-bin -> nodejs22-npm-bin
+  # (the -npm-bin package provides the plain `npm` command). Prints nothing when node is not
+  # from an RPM (nvm, a tarball), since those bring their own npm.
+  local owner
+  owner="$(rpm -qf --qf '%{NAME}\n' "$(command -v node)" 2>/dev/null)" || return 0
+  case "$owner" in
+    nodejs) echo npm ;;
+    nodejs[0-9]*-bin) echo "${owner%-bin}-npm-bin" ;;
+  esac
+}
+
 install_fedora() {
   info "Installing packages (dnf)"
-  sudo dnf install -y neovim git ripgrep fd-find nodejs npm gcc make curl tar xz unzip
+  local pkgs=(neovim git ripgrep fd-find gcc make curl tar xz unzip)
+  # Only add the Node packages that are missing: on Fedora 45+ the versioned packages
+  # (nodejs22-bin, nodejs22-npm-bin) conflict with the generic nodejs and npm ones
+  if ! command -v node >/dev/null 2>&1; then
+    pkgs+=(nodejs)
+    command -v npm >/dev/null 2>&1 || pkgs+=(npm)
+  elif ! command -v npm >/dev/null 2>&1; then
+    local npm_pkg
+    npm_pkg="$(fedora_npm_package)"
+    if [[ -n "$npm_pkg" ]]; then
+      pkgs+=("$npm_pkg")
+    else
+      warn "node at $(command -v node) has no npm and isn't from a Fedora package; install npm for it yourself (Mason needs it)"
+    fi
+  fi
+  sudo dnf install -y "${pkgs[@]}"
   # lazygit is in Fedora's own repos from Fedora 43; optional, so older releases just skip it
   if ! command -v lazygit >/dev/null 2>&1; then
     info "Installing lazygit (dnf)"
@@ -68,8 +95,12 @@ install_fedora() {
       || warn "lazygit is not in this Fedora release's repos (needs Fedora 43+); it is optional"
   fi
 
+  # Ask fontconfig rather than checking one folder, so a copy installed elsewhere
+  # (for example by the zsh dotfiles into fonts/FiraCodeNerd) isn't installed twice
   local font_dir="$DATA_HOME/fonts/FiraCode"
-  if [[ ! -d "$font_dir" ]]; then
+  if fc-list : family 2>/dev/null | grep -i "FiraCode Nerd Font" >/dev/null; then
+    info "FiraCode Nerd Font already installed"
+  else
     info "Installing FiraCode Nerd Font to $font_dir"
     mkdir -p "$font_dir"
     curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.tar.xz \
